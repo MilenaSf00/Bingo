@@ -1,2 +1,5 @@
 dist
+test-results
+playwright-report
+bingo-requisitos-backlog.md
 node_modules
