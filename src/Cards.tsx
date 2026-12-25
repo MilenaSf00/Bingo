@@ -1,8 +1,23 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Star, TreePine } from 'lucide-react';
-import { card, letters, range, validId } from './domain/game';
-export function Ticket({ id, name }: { id: number; name?: string }) {
+import {
+  card,
+  seriesLabel,
+  type Series,
+  letters,
+  range,
+  validId,
+} from './domain/game';
+export function Ticket({
+  id,
+  name,
+  series,
+}: {
+  series: Series;
+  id: number;
+  name?: string;
+}) {
   return (
     <figure className="ticket">
       <figcaption>Bingo 2026 · Natal em Família · Feliz Natal!</figcaption>
@@ -11,7 +26,7 @@ export function Ticket({ id, name }: { id: number; name?: string }) {
           {[...letters].map((l) => (
             <b key={l}>{l}</b>
           ))}
-          {card(id).map((n) => (
+          {card(id, series).map((n) => (
             <span key={n}>
               {n || <Star aria-label="Casa livre" fill="currentColor" />}
             </span>
@@ -19,7 +34,9 @@ export function Ticket({ id, name }: { id: number; name?: string }) {
         </div>
         <div className="ticket-id">
           <TreePine aria-hidden="true" />
-          <strong>Série E · #{id}</strong>
+          <strong>
+            {seriesLabel(series)} · #{id}
+          </strong>
           {name && <span>{name}</span>}
           <TreePine aria-hidden="true" />
         </div>
@@ -28,6 +45,10 @@ export function Ticket({ id, name }: { id: number; name?: string }) {
   );
 }
 export function Cards({
+  series,
+  generate,
+  choose,
+  codes,
   per,
   page,
   setPage,
@@ -35,6 +56,10 @@ export function Cards({
   setNames,
   theme,
 }: {
+  series: Series;
+  generate: () => void;
+  choose: (s: Series) => void;
+  codes: number[];
   per: number;
   page: number;
   setPage: (n: number) => void;
@@ -45,6 +70,7 @@ export function Cards({
   const [start, setStart] = useState(1);
   const [people, setPeople] = useState(1);
   const [eco, setEco] = useState(false);
+  const [entering, setEntering] = useState(false);
   const total = people * per;
   const valid =
     validId(start) &&
@@ -54,6 +80,25 @@ export function Cards({
   const ids = valid ? range(total).map((i) => start + i) : [];
   return (
     <>
+      <button
+        onClick={() => {
+          setEntering(false);
+          generate();
+        }}
+      >
+        Sortear nova série
+      </button>
+      <SeriesPicker
+        key={series}
+        onManual={setEntering}
+        series={series}
+        codes={codes}
+        choose={choose}
+      />
+      <p>
+        Para reimprimir ou continuar um lote, selecione a série da cartela.
+        Imprimir mantém os números.
+      </p>
       <label>
         Primeiro ID
         <input
@@ -77,7 +122,7 @@ export function Cards({
         <input type="checkbox" checked={eco} onChange={() => setEco(!eco)} />{' '}
         Impressão econômica
       </label>
-      {valid ? (
+      {entering ? null : valid ? (
         <>
           <button className="primary" onClick={() => window.print()}>
             Imprimir {total} · IDs {start} a {start + total - 1}
@@ -97,7 +142,7 @@ export function Cards({
             ))}
           </details>
           <div className={eco ? 'eco' : ''}>
-            <Ticket id={start} name={names[start]} />
+            <Ticket series={series} id={start} name={names[start]} />
           </div>
           {createPortal(
             <div className={'print ' + theme + (eco ? ' eco' : '')}>
@@ -112,7 +157,7 @@ export function Cards({
                 >
                   {ids.slice(i * page, (i + 1) * page).map((id) => (
                     <div key={id}>
-                      <Ticket id={id} name={names[id]} />
+                      <Ticket series={series} id={id} name={names[id]} />
                     </div>
                   ))}
                 </section>
@@ -145,5 +190,67 @@ export function PageSize({
         ))}
       </select>
     </label>
+  );
+}
+
+export function SeriesPicker({
+  series,
+  codes,
+  choose,
+  verify = false,
+  onManual,
+}: {
+  series: Series;
+  codes: number[];
+  choose: (value: Series) => void;
+  verify?: boolean;
+  onManual?: (active: boolean) => void;
+}) {
+  const [manual, setManual] = useState(false);
+  return (
+    <>
+      <label>
+        {verify ? 'Série impressa' : 'Série do lote'}
+        <select
+          value={manual ? 'manual' : series}
+          onChange={(e) => {
+            const value = e.target.value;
+            setManual(value === 'manual');
+            onManual?.(value === 'manual');
+            if (value !== 'manual')
+              choose(
+                value === 'E' || value === 'original' ? value : Number(value),
+              );
+          }}
+        >
+          {codes.map((code) => (
+            <option key={code} value={code}>
+              {seriesLabel(code)}
+            </option>
+          ))}
+          <option value="manual">Digitar outra série</option>
+          <option value="E">Série E</option>
+          {verify && <option value="original">Sem série (antiga)</option>}
+        </select>
+      </label>
+      {manual && (
+        <label>
+          Código de 9 dígitos
+          <input
+            required
+            inputMode="numeric"
+            pattern="[1-9][0-9]{8}"
+            maxLength={9}
+            onChange={(e) => {
+              if (/^[1-9][0-9]{8}$/.test(e.target.value)) {
+                setManual(false);
+                onManual?.(false);
+                choose(Number(e.target.value));
+              }
+            }}
+          />
+        </label>
+      )}
+    </>
   );
 }

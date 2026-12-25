@@ -17,7 +17,7 @@ Para jogar sem rede, execute `npm run build` e `npm run preview` ou sirva a past
 
 ## Conduzir uma partida
 
-1. Configure níveis e quantidade de cartelas por pessoa. Em **Cartelas**, informe o primeiro ID e quantos jogadores há. Cada lote admite até 400 cartelas. Para continuar, comece pelo último ID impresso mais um. A série e o ID de 1 a 999999 identificam a cartela.
+1. Configure níveis e quantidade de cartelas por pessoa. Em **Cartelas**, informe o primeiro ID e quantos jogadores há. Cada lote admite até 400 cartelas. Para continuar, selecione a mesma série e comece pelo último ID impresso mais um. A série e o ID de 1 a 999999 identificam a cartela.
 2. Cadastre nomes se desejar. Imprima em A4 retrato, sem cabeçalhos e rodapés. Distribua quantidades iguais e revise os nomes após trocas.
 3. Escolha ou sorteie o padrão antes da primeira bola. Para mudar antes da primeira vitória, clique em **Escolher padrão** e confirme. As bolas já sorteadas continuam valendo. O desenho mostra uma das formas válidas. O centro já está marcado.
 4. Use **S** para sortear ou pular a animação, **R** para repetir e **D** para desfazer. A voz toca duas vezes por padrão. Use Tab e Enter nos controles e Esc nos diálogos. Em modo TV, use F11 se o navegador bloquear a tela cheia.
@@ -26,9 +26,11 @@ Para jogar sem rede, execute `npm run build` e `npm run preview` ou sirva a past
 
 ## Distribuição das cartelas
 
-As novas impressões trazem **Série E** ao lado do ID. Na conferência, escolha **Sem série (antiga)** para papéis anteriores a essa mudança. A seleção permanece até ser trocada ou a página ser recarregada. Nomes e vitórias ficam separados por série.
+Ao abrir **Cartelas** ou clicar em **Sortear nova série**, o Bingo sorteia uma série de nove dígitos. A quantidade, o formato e o botão de impressão preservam os números da prévia. Para reimprimir, selecione a série original e o mesmo ID.
 
-Em lotes consecutivos iniciados no ID 1, a diferença de frequência entre números da mesma coluna é de no máximo uma ocorrência. Para outros IDs iniciais, o limite é de duas. Cada bloco alinhado de 15 cartelas (1–15, 16–30 etc.) usa cada número de B, I, G e O cinco vezes e cada número de N quatro vezes por causa da estrela. Embaralhe os papéis antes da distribuição, pois cartelas consecutivas compartilham menos números. A regra não interfere no sorteio das bolas.
+Na conferência, verifique a série e o ID do papel. Use **Digitar outra série** se o código não estiver na lista local. Para impressões anteriores, escolha **Série E** ou **Sem série (antiga)** conforme o papel. Nomes e vitórias ficam separados por série.
+
+Em lotes consecutivos da mesma série iniciados no ID 1, a diferença de frequência entre números da mesma coluna é de no máximo uma ocorrência. Para outros IDs iniciais, o limite é de duas. Cada bloco alinhado de 15 cartelas (1–15, 16–30 etc.) usa cada número de B, I, G e O cinco vezes e cada número de N quatro vezes por causa da estrela. Embaralhe os papéis antes da distribuição, pois cartelas consecutivas compartilham menos números. A regra não interfere no sorteio das bolas.
 
 ## Verificar
 

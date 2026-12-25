@@ -95,3 +95,21 @@ it('conta a casa livre e escolhe a forma mais próxima', () => {
   expect(missing(1, patterns[0], [])).toBe(4);
   expect(missing(1, patterns[8], [])).toBe(24);
 });
+
+it('reproduz e confere o lote pela série, mantendo o equilíbrio', () => {
+  const code = 123456789;
+  const counts = Array<number>(76).fill(0);
+  for (const id of range(400).map((i) => i + 1)) {
+    const ticket = card(id, code);
+    expect(ticket).toEqual(card(id, code));
+    expect(ticket).not.toEqual(card(id, code + 1));
+    expect(new Set(ticket).size).toBe(25);
+    expect(ticket[12]).toBe(0);
+    expect(missing(id, patterns[0], ticket.slice(0, 5), code)).toBe(0);
+    for (const n of ticket) counts[n]++;
+  }
+  for (let i = 1; i <= 61; i += 15) {
+    const col = counts.slice(i, i + 15);
+    expect(Math.max(...col) - Math.min(...col)).toBeLessThanOrEqual(1);
+  }
+});

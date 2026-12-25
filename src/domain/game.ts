@@ -17,7 +17,18 @@ export function shuffle<T>(items: T[], random: () => number) {
 }
 export const validId = (id: number) =>
   Number.isInteger(id) && id >= 1 && id <= 999999;
-export type Series = 'original' | 'E';
+export type Series = 'original' | 'E' | number;
+export function seriesLabel(series: Series = 'original') {
+  return series === 'original' ? 'Sem série' : 'Série ' + series;
+}
+export function newSeries(used: number[]) {
+  let code: number;
+  do {
+    code =
+      100000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000000);
+  } while (used.includes(code));
+  return code;
+}
 
 // Mantém a sequência das cartelas já impressas sem indicação de série.
 function originalCard(id: number) {
@@ -46,12 +57,12 @@ function seededRandom(seed: number) {
 
 // Cada grupo de três cartelas reparte os 15 números de uma coluna.
 // Em N, quatro sequências de 15 preenchem 15 cartelas de quatro casas.
-function balancedColumn(index: number, column: number) {
+function balancedColumn(index: number, column: number, seed: number) {
   const pool = balls.slice(column * 15, column * 15 + 15);
   const center = column === 2;
   const size = center ? 4 : 5;
   const group = center ? 15 : 3;
-  const random = seededRandom(Math.floor(index / group) * 5 + column);
+  const random = seededRandom((Math.floor(index / group) * 5 + column) ^ seed);
   const start = (index % group) * size;
   const sequence = shuffle(pool, random);
   while (sequence.length < start + size) {
@@ -69,7 +80,16 @@ function balancedColumn(index: number, column: number) {
 export function card(id: number, series: Series = 'E') {
   if (!validId(id)) throw new RangeError('ID inválido');
   if (series === 'original') return originalCard(id);
-  const columns = range(5).map((column) => balancedColumn(id - 1, column));
+  // A série E mantém a semente anterior. Disperse códigos consecutivos.
+  if (
+    series !== 'E' &&
+    (!Number.isInteger(series) || series < 100000000 || series > 999999999)
+  )
+    throw new RangeError('Série inválida');
+  const seed = series === 'E' ? 0 : Math.imul(series, 0x9e3779b1);
+  const columns = range(5).map((column) =>
+    balancedColumn(id - 1, column, seed),
+  );
   columns[2].splice(2, 0, 0);
   return range(25).map((i) => columns[i % 5][Math.floor(i / 5)]);
 }

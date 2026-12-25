@@ -33,8 +33,10 @@ import {
   validId,
   type Pattern,
   type Series,
+  newSeries,
+  seriesLabel,
 } from './domain/game';
-import { Cards, PageSize } from './Cards';
+import { Cards, PageSize, SeriesPicker } from './Cards';
 import { voice, effect } from './voice';
 import lines from './lines.json';
 import './App.css';
@@ -184,7 +186,26 @@ export default function App() {
     'bingo.names.E',
     {},
   );
-  const [series, setSeries] = useState<Series>('E');
+  const [codes, setCodes] = useLocal<number[]>('bingo.codes', []);
+  const [byCode, saveNames] = useLocal<Record<number, Record<number, string>>>(
+    'bingo.names.codes',
+    {},
+  );
+  const [series, setSeries] = useLocal<Series>('bingo.series', 'E');
+  const [batch, setBatch] = useState<Series>('E');
+  function remember(value: Series) {
+    if (typeof value === 'number' && !codes.includes(value))
+      setCodes([value, ...codes]);
+  }
+  function chooseBatch(value: Series) {
+    remember(value);
+    setBatch(value);
+    setSeries(value);
+  }
+  function generate() {
+    chooseBatch(newSeries(codes));
+  }
+
   const [panel, show] = useState('');
   const [filter, setFilter] = useState('');
   const [id, setId] = useState(0);
@@ -196,7 +217,13 @@ export default function App() {
   const pattern = patterns[game.pattern];
   const last = drawn.at(-1);
   const won = winners.some((w) => w.round === round);
-  const name = (series === 'E' ? names : legacyNames)[id];
+  const name = (
+    typeof series === 'number'
+      ? byCode[series]
+      : series === 'E'
+        ? names
+        : legacyNames
+  )?.[id];
   const left = validId(id) ? missing(id, pattern, drawn, series) : null;
   const registered = winners.some(
     (w) =>
@@ -228,6 +255,7 @@ export default function App() {
   function open(title: string) {
     voice.stop();
     setFilter('');
+    if (title === 'Cartelas') generate();
     show(title);
     if (title === 'Escolher padrão' && !last) say(77);
   }
@@ -628,8 +656,16 @@ export default function App() {
               per={config.per}
               page={config.page}
               setPage={setPage}
-              names={names}
-              setNames={setNames}
+              series={batch}
+              codes={codes}
+              choose={chooseBatch}
+              generate={generate}
+              names={typeof batch === 'number' ? (byCode[batch] ?? {}) : names}
+              setNames={
+                typeof batch === 'number'
+                  ? (v) => saveNames({ ...byCode, [batch]: v })
+                  : setNames
+              }
               theme={config.theme}
             />
           )}
@@ -643,19 +679,16 @@ export default function App() {
               <p>
                 Rodada {round} · {pattern.name}
               </p>
-              <label>
-                Série impressa
-                <select
-                  value={series}
-                  onChange={(e) => {
-                    setChecked(false);
-                    setSeries(e.target.value === 'E' ? 'E' : 'original');
-                  }}
-                >
-                  <option value="E">Série E</option>
-                  <option value="original">Sem série (antiga)</option>
-                </select>
-              </label>
+              <SeriesPicker
+                verify
+                codes={codes}
+                series={series}
+                choose={(value) => {
+                  setChecked(false);
+                  remember(value);
+                  setSeries(value);
+                }}
+              />
               <label>
                 ID da cartela
                 <input
@@ -701,8 +734,7 @@ export default function App() {
               <h3>Você tem sorte!</h3>
               <p>
                 {name && name + ' · '}
-                {series === 'E' ? 'Série E' : 'Sem série'} #{id} ·{' '}
-                {pattern.name}
+                {seriesLabel(series)} #{id} · {pattern.name}
               </p>
               {registered ? (
                 <p role="status">Vitória registrada!</p>
@@ -732,8 +764,8 @@ export default function App() {
             (winners.length ? (
               winners.map((w) => (
                 <p key={w.round + '-' + w.series + '-' + w.id}>
-                  Rodada {w.round} · {w.pattern} ·{' '}
-                  {w.series === 'E' ? 'Série E' : 'Sem série'} #{w.id} {w.name}
+                  Rodada {w.round} · {w.pattern} · {seriesLabel(w.series)} #
+                  {w.id} {w.name}
                 </p>
               ))
             ) : (

@@ -154,3 +154,44 @@ test('impressão com cortes em A4', async ({ page }) => {
     await page.emulateMedia({ media: 'screen' });
   }
 });
+
+test('sorteia, reimprime e recupera uma série sem histórico local', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByText('Cartelas', { exact: true }).click();
+  const picker = page.getByLabel('Série do lote');
+  const code = await picker.inputValue();
+  expect(code).toMatch(/^[1-9][0-9]{8}$/);
+  const grid = page.locator('dialog .ticket-grid span');
+  const first = await grid.allTextContents();
+  await page.getByLabel(/Jogadores/).fill('3');
+  await expect(grid).toHaveText(first);
+  await page.getByText('Sortear nova série').click();
+  await expect(grid).not.toHaveText(first);
+  await picker.selectOption(code);
+  await expect(grid).toHaveText(first);
+  await expect(page.locator('.print strong').first()).toContainText(code);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByText('Cartelas', { exact: true }).click();
+  await picker.selectOption('manual');
+  await page.getByLabel('Código de 9 dígitos').fill(code);
+  await expect(grid).toHaveText(first);
+
+  await page.evaluate((drawn) => {
+    localStorage.clear();
+    localStorage.setItem(
+      'bingo.round',
+      JSON.stringify({ round: 1, drawn, winners: [], pattern: 0, ready: true }),
+    );
+  }, first.slice(0, 5).map(Number));
+  await page.reload();
+  await page.getByRole('button', { name: 'Conferir cartela' }).click();
+  await page.getByLabel('Série impressa').selectOption('manual');
+  await page.getByLabel('Código de 9 dígitos').fill(code);
+  await page.getByLabel('ID da cartela').fill('1');
+  await page.getByRole('button', { name: 'Verificar cartela' }).click();
+  await expect(page.getByText('Você tem sorte!')).toBeVisible();
+  await expect(page.locator('dialog')).toContainText(code);
+});
